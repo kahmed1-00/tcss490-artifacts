@@ -250,6 +250,49 @@ footer{text-align:center;font-size:.85rem;padding:3rem 1rem 4rem}
       </div>
     </section>
 
+    <section id="extras">
+      <div class="pix">&gt;Extra artifacts</div>
+      <h2>Three more. <span class="hl">Extra labor.</span></h2>
+      <div class="bento">
+        <article class="card panel big">
+          <span class="badge">Done</span>
+          <div class="wanted">WANTED</div>
+          <div class="photo" data-n="6"><canvas class="spr" data-c="usopp"></canvas></div>
+          <div class="doa">DEAD OR ALIVE</div>
+          <div class="who">USOPP</div>
+          <h3>CallIt: Play-Money Prediction Market</h3>
+          <div class="bounty">฿ 500,000,000</div>
+          <p><a href="https://kahmed1-00.github.io/tcss490-artifacts/extra/callit/">Live site</a> &middot; <a href="https://github.com/kahmed1-00/tcss490-artifacts/tree/main/extra/callit">Code</a> &middot; <a href="https://github.com/kahmed1-00/tcss490-artifacts/blob/main/extra/callit/LOG.md">Log</a></p>
+          <p>Trade YES and NO shares on questions like "Will the Seahawks make the playoffs?" Prices come from an LMSR market maker, six bots trade every few seconds, and you can create and settle your own markets. Play money only.</p><p><b>Reflection:</b> I wanted to understand how prediction markets actually set prices, so I built one around the LMSR formula instead of faking the odds. Testing showed my first liquidity setting was way too low: one $100 trade pushed a market from 53% to 80%. Raising it to b = 400 made $100 move a market about 8 points, which feels real. I also caught a "Sell All" bug that left 0.01 of a share behind, and a P&amp;L that showed "-$0.00". Built with Claude.</p>
+          <div class="marine">TCSS 490 &middot; Extra</div>
+        </article>
+        <article class="card panel placeholder">
+          <span class="badge">Done</span>
+          <div class="wanted">WANTED</div>
+          <div class="photo" data-n="7"><canvas class="spr" data-c="franky"></canvas></div>
+          <div class="doa">DEAD OR ALIVE</div>
+          <div class="who">FRANKY</div>
+          <h3>Tetris Web Port</h3>
+          <div class="bounty">฿ 394,000,000</div>
+          <p><a href="https://kahmed1-00.github.io/tcss490-artifacts/extra/tetris/">Play</a> &middot; <a href="https://github.com/kahmed1-00/tcss490-artifacts/tree/main/extra/tetris">Code</a> &middot; <a href="https://github.com/kahmed1-00/tcss490-artifacts/blob/main/extra/tetris/LOG.md">Log</a></p>
+          <p>My Java Tetris rebuilt for the browser and phones, styled like a handheld with a green LCD. It adds hold, a ghost piece, a next-piece preview, wall kicks, levels and a saved high score.</p><p><b>Reflection:</b> In the browser, the game loop runs on animation frames, so gravity, lock delay and input all had to be timed from that. The part I didn't expect was the restyle: with only four LCD shades, color can't tell the pieces apart, so each piece needed its own pixel pattern. I checked the scoring by setting up a four-line clear, and it gave exactly 800 points plus the drop bonus. Built with Claude.</p>
+          <div class="marine">TCSS 490 &middot; Extra</div>
+        </article>
+        <article class="card panel placeholder">
+          <span class="badge">Done</span>
+          <div class="wanted">WANTED</div>
+          <div class="photo" data-n="8"><canvas class="spr" data-c="robin"></canvas></div>
+          <div class="doa">DEAD OR ALIVE</div>
+          <div class="who">NICO ROBIN</div>
+          <h3>Finance Tracker</h3>
+          <div class="bounty">฿ 930,000,000</div>
+          <p><a href="https://kahmed1-00.github.io/tcss490-artifacts/extra/finance-tracker/">Live site</a> &middot; <a href="https://github.com/kahmed1-00/tcss490-artifacts/tree/main/extra/finance-tracker">Code</a> &middot; <a href="https://github.com/kahmed1-00/tcss490-artifacts/blob/main/extra/finance-tracker/LOG.md">Log</a></p>
+          <p>A web rebuild of my Java Finance Tracker, styled like a paper ledger. It auto-categorizes spending from the description, tracks monthly budgets, draws a spending chart, and imports and exports CSV.</p><p><b>Reflection:</b> The auto-categorizing looked easy until testing put "Amazon - headphones" under Bills, because it matched the word "phone." Fixing it taught me to match whole words and to care about the order the rules run in. The whole app is one file with no server, so the data stays in the browser. Built with Claude.</p>
+          <div class="marine">TCSS 490 &middot; Extra</div>
+        </article>
+      </div>
+    </section>
+
     <section id="about">
       <div class="pix">&gt;About me</div>
       <h2>Cloud-minded, <span class="hl">detail-driven.</span></h2>
