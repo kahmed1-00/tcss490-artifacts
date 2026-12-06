@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CallIt | Play-Money Prediction Market</title>
+<style>
+  :root { --paper:#f3eee2; --paper2:#ebe4d3; --ink:#1c1b18; --muted:#6e675b; --rule:#1c1b18; --soft:#cfc6b2;
+          --yes:#1f6b3a; --no:#a3332b; --accent:#1c1b18; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font-family:Georgia,"Times New Roman",serif;
+         background-image:radial-gradient(rgba(0,0,0,.035) 1px, transparent 1px); background-size:4px 4px; }
+  .num, .pct, .wallet b, td.r, .summary b, .yes, .no, .stat b, #wCash, #wPos, #wNet { font-family:"Courier New",ui-monospace,monospace; }
+  .banner { background:var(--ink); color:var(--paper); font-size:.72rem; letter-spacing:.14em; text-transform:uppercase; text-align:center; padding:6px; font-family:"Courier New",monospace; }
+  header { max-width:1150px; margin:0 auto; padding:22px 20px 0; display:grid; grid-template-columns:1fr auto; gap:6px 16px; align-items:end;
+           border-bottom:3px double var(--rule); }
+  .logo { font-size:3rem; font-weight:700; letter-spacing:-.03em; line-height:1; font-style:italic; }
+  .logo span { color:var(--ink); text-decoration:underline; text-decoration-thickness:3px; text-underline-offset:6px; }
+  .wallet { display:flex; gap:22px; font-size:.95rem; text-align:right; }
+  .wallet div span { display:block; color:var(--muted); font-size:.65rem; text-transform:uppercase; letter-spacing:.14em; font-family:"Courier New",monospace; }
+  nav { grid-column:1 / -1; display:flex; gap:0; border-top:1px solid var(--rule); margin-top:10px; }
+  nav button { background:none; border:none; border-right:1px solid var(--soft); color:var(--muted); font:inherit; font-size:.85rem; padding:8px 16px;
+               cursor:pointer; text-transform:uppercase; letter-spacing:.12em; }
+  nav button:first-child { padding-left:0; }
+  nav button.on { color:var(--ink); font-weight:700; }
+  main { max-width:1150px; margin:0 auto; padding:20px; }
+  .filters { display:flex; gap:14px; flex-wrap:wrap; margin-bottom:18px; font-size:.9rem; }
+  .chip { background:none; border:none; border-bottom:2px solid transparent; color:var(--muted); padding:2px 0; cursor:pointer; font:inherit; font-style:italic; }
+  .chip.on { color:var(--ink); border-color:var(--ink); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:0; border-top:1px solid var(--rule); border-left:1px solid var(--rule); }
+  .card { background:transparent; border:1px solid var(--rule); padding:16px; }
+  .grid .card { border-width:0 1px 1px 0; }
+  .mcard { cursor:pointer; display:flex; flex-direction:column; gap:10px; transition:background .15s; }
+  .mcard:hover { background:var(--paper2); }
+  .mcard .q { font-weight:700; font-size:1.12rem; line-height:1.3; min-height:2.6em; }
+  .meta { display:flex; justify-content:space-between; color:var(--muted); font-size:.72rem; font-family:"Courier New",monospace; text-transform:uppercase; letter-spacing:.08em; }
+  .prob { display:flex; align-items:baseline; gap:8px; }
+  .prob .pct { font-size:1.9rem; font-weight:700; }
+  .prob .lbl { color:var(--muted); font-size:.85rem; font-style:italic; }
+  .bar { height:4px; background:var(--no); }
+  .bar div { height:100%; background:var(--yes); transition:width .4s; }
+  .btns { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .yes, .no { background:transparent; border:1.5px solid; padding:8px; font-size:.95rem; font-weight:700; cursor:pointer; border-radius:0; }
+  .yes { color:var(--yes); border-color:var(--yes); } .yes.on, .yes:hover { background:var(--yes); color:var(--paper); }
+  .no { color:var(--no); border-color:var(--no); } .no.on, .no:hover { background:var(--no); color:var(--paper); }
+  .tag { font-size:.68rem; padding:0; color:var(--muted); font-family:"Courier New",monospace; text-transform:uppercase; letter-spacing:.1em; }
+  .resolved { font-weight:700; }
+  .detail { display:grid; grid-template-columns:1.6fr 1fr; gap:20px; }
+  .detail h2 { margin:6px 0 8px; font-size:1.8rem; line-height:1.2; }
+  .detail h3 { font-family:Georgia,serif; text-transform:uppercase; letter-spacing:.1em; font-size:.8rem !important; border-bottom:1px solid var(--rule); padding-bottom:6px; }
+  .back { background:none; border:none; color:var(--muted); font:inherit; font-style:italic; cursor:pointer; padding:0; }
+  canvas { width:100%; height:260px; display:block; }
+  .trade label { display:block; color:var(--muted); font-size:.8rem; margin:12px 0 6px; font-style:italic; }
+  input, select, textarea { width:100%; font:inherit; color:var(--ink); background:#fbf8f1; border:1px solid var(--rule); border-radius:0; padding:9px 10px; }
+  input:focus, select:focus, textarea:focus { outline:2px solid var(--ink); outline-offset:1px; }
+  .quick { display:flex; gap:6px; margin-top:6px; }
+  .quick button { flex:1; background:none; color:var(--muted); border:1px dashed var(--soft); padding:4px; cursor:pointer; font-family:"Courier New",monospace; font-size:.8rem; }
+  .summary { margin:12px 0; font-size:.9rem; color:var(--muted); display:grid; gap:4px; }
+  .summary b { color:var(--ink); }
+  .primary { width:100%; border:none; padding:12px; font:inherit; font-weight:700; cursor:pointer; background:var(--ink); color:var(--paper);
+             text-transform:uppercase; letter-spacing:.14em; font-size:.85rem; border-radius:0; }
+  .primary:disabled { opacity:.4; cursor:not-allowed; }
+  .ghost { background:none; color:var(--ink); border:1px solid var(--rule); padding:8px 12px; font:inherit; cursor:pointer; border-radius:0; }
+  .msg { min-height:1.2em; font-size:.88rem; margin-top:8px; font-style:italic; }
+  .msg.err { color:var(--no); } .msg.ok { color:var(--yes); }
+  table { width:100%; border-collapse:collapse; font-size:.92rem; }
+  th, td { text-align:left; padding:9px 6px; border-bottom:1px solid var(--soft); }
+  th { color:var(--muted); font-weight:400; font-size:.7rem; text-transform:uppercase; letter-spacing:.1em; border-bottom:1px solid var(--rule); font-family:"Courier New",monospace; }
+  td.r, th.r { text-align:right; }
+  .pos { color:var(--yes); } .neg { color:var(--no); }
+  .feed { max-height:260px; overflow:auto; font-size:.85rem; display:grid; gap:6px; }
+  .feed div { color:var(--muted); } .feed b { color:var(--ink); }
+  .stats3 { display:grid; grid-template-columns:repeat(3,1fr); gap:0; margin-bottom:20px; border-left:1px solid var(--rule); }
+  .stats3 .card { border-width:1px 1px 1px 0; }
+  .stat span { color:var(--muted); font-size:.7rem; text-transform:uppercase; letter-spacing:.12em; font-family:"Courier New",monospace; }
+  .stat b { display:block; font-size:1.6rem; margin-top:4px; }
+  .row { display:flex; gap:8px; } .row > * { flex:1; }
+  .empty { color:var(--muted); text-align:center; padding:28px; font-style:italic; }
+  footer { color:var(--muted); text-align:center; font-size:.75rem; padding:28px; font-style:italic; }
+  footer a { color:var(--muted); }
+  @media (max-width:820px) { header { grid-template-columns:1fr; } .wallet { text-align:left; } .detail { grid-template-columns:1fr; }
+                             .stats3 { grid-template-columns:1fr; } .logo { font-size:2.4rem; } nav button { padding:8px 10px; font-size:.75rem; } }
+</style>
+</head>
+<body>
+<div class="banner">Play money only · credits have no cash value · not real betting</div>
+<header>
+  <div><div style="font-family:'Courier New',monospace;font-size:.7rem;letter-spacing:.14em;color:var(--muted);text-transform:uppercase" id="dateline"></div>
+  <div class="logo">Call<span>It</span>.</div></div>
+  <div class="wallet">
+    <div><span>Cash</span><b id="wCash">$0</b></div>
+    <div><span>Positions</span><b id="wPos">$0</b></div>
+    <div><span>Net worth</span><b id="wNet">$0</b></div>
+  </div>
+  <nav>
+    <button data-view="markets" class="on">Markets</button>
+    <button data-view="portfolio">Portfolio</button>
+    <button data-view="create">Create</button>
+    <button data-view="leaders">Leaderboard</button>
+  </nav>
+</header>
+<main id="app"></main>
+<footer>Built by Khalil Ahmednoor · TCSS 490 extra artifact · Prices come from an LMSR automated market maker · Data stays in your browser
+  · <a href="#" id="resetAll" style="color:var(--muted)">Reset everything</a></footer>
+
+<script>
+(() => {
+  "use strict";
+  const START_CASH = 1000, B = 400, BOT_NAMES = ["QuantQuokka", "DegenDolphin", "BayesBadger", "MeanReversion", "LuckyLlama", "SharpSeal"];
+
+  // ---------- LMSR math ----------
+  // cost(qy, qn) = b * ln(e^(qy/b) + e^(qn/b)); price of YES = e^(qy/b) / (e^(qy/b) + e^(qn/b))
+  const lse = (a, b) => { const m = Math.max(a, b); return m + Math.log(Math.exp(a - m) + Math.exp(b - m)); };
+  const cost = (m) => m.b * lse(m.qy / m.b, m.qn / m.b);
+  const priceYes = (m) => 1 / (1 + Math.exp((m.qn - m.qy) / m.b));
+  // Shares received for spending `amt` on `side`
+  function sharesFor(m, side, amt) {
+    const target = cost(m) + amt, other = side === "yes" ? m.qn : m.qy, mine = side === "yes" ? m.qy : m.qn;
+    // solve b*ln(e^(x/b) + e^(other/b)) = target  ->  x = b*ln(e^(target/b) - e^(other/b))
+    const t = target / m.b, o = other / m.b;
+    const x = m.b * (t + Math.log(1 - Math.exp(o - t)));
+    return x - mine;
+  }
+  // Cash received for selling `sh` shares of `side`
+  function proceedsFor(m, side, sh) {
+    const after = side === "yes" ? { ...m, qy: m.qy - sh } : { ...m, qn: m.qn - sh };
+    return cost(m) - cost(after);
+  }
+
+  // ---------- State ----------
+  const KEY = "kahmed-callit-v1";
+  const now = () => Date.now();
+  const uid = () => now().toString(36) + Math.random().toString(36).slice(2, 6);
+  function seedMarkets() {
+    const list = [
+      ["Will the Seahawks make the NFL playoffs this season?", "Sports", .55],
+      ["Will a Mariners player hit 40+ home runs next season?", "Sports", .35],
+      ["Will Bitcoin close above $150k on Dec 31?", "Crypto", .3],
+      ["Will Seattle get measurable snow before Jan 15?", "Weather", .45],
+      ["Will I pass the AWS Solutions Architect exam by March?", "Personal", .7],
+      ["Will GTA VI release on its current date?", "Gaming", .6],
+      ["Will the Sonics return to Seattle by 2028?", "Sports", .25],
+      ["Will Mount Rainier be visible from Tacoma tomorrow?", "Weather", .5],
+    ];
+    return list.map(([q, cat, p]) => {
+      const m = { id: uid(), q, cat, b: B, qy: 0, qn: 0, created: now(), resolved: null, vol: 0, hist: [], trueP: p };
+      // set initial quantities so the starting price is p
+      m.qy = m.b * Math.log(p / (1 - p)) / 2; m.qn = -m.qy;
+      // fake a short history so charts aren't empty
+      let pp = p, t = now() - 1000 * 60 * 60 * 24;
+      for (let i = 0; i < 40; i++) { pp = Math.min(.97, Math.max(.03, pp + (Math.random() - .5) * .04)); m.hist.push([t + i * 36 * 60 * 1000, pp]); }
+      const final = m.hist[m.hist.length - 1][1]; m.qy = m.b * Math.log(final / (1 - final)) / 2; m.qn = -m.qy;
+      m.hist.push([now(), priceYes(m)]);
+      return m;
+    });
+  }
+  function fresh() {
+    return { cash: START_CASH, markets: seedMarkets(), pos: {}, trades: [],
+             bots: Object.fromEntries(BOT_NAMES.map((n) => [n, START_CASH])) };
+  }
+  function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.markets) return s; } catch (e) {} return fresh(); }
+  let S = load();
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+  // ---------- Helpers ----------
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+  const money = (n) => { n = Math.round(n * 100) / 100 || 0; return (n < 0 ? "-" : "") + "$" + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  const pct = (p) => Math.round(p * 100) + "%";
+  const cents = (p) => (p * 100).toFixed(1) + "¢";
+  const mById = (id) => S.markets.find((m) => m.id === id);
+  const posOf = (id) => (S.pos[id] ||= { yes: 0, no: 0, spent: 0 });
+  function posValue(m, p) {
+    if (m.resolved) return 0;
+    return (p.yes > 1e-9 ? proceedsFor(m, "yes", p.yes) : 0) + (p.no > 1e-9 ? proceedsFor(m, "no", p.no) : 0);
+  }
+  const positionsValue = () => S.markets.reduce((s, m) => s + (S.pos[m.id] ? posValue(m, S.pos[m.id]) : 0), 0);
+
+  // ---------- Trading ----------
+  function trade(m, side, action, val, who = "You") {
+    if (m.resolved) throw new Error("This market is resolved.");
+    if (action === "buy") {
+      const amt = Math.round(val * 100) / 100;
+      if (!(amt >= 1)) throw new Error("Minimum trade is $1.");
+      if (who === "You" && amt > S.cash + 1e-9) throw new Error("Not enough cash.");
+      if (who !== "You" && amt > S.bots[who]) return null;
+      const sh = sharesFor(m, side, amt);
+      side === "yes" ? (m.qy += sh) : (m.qn += sh);
+      if (who === "You") { S.cash -= amt; const p = posOf(m.id); p[side] += sh; p.spent += amt; } else S.bots[who] -= amt;
+      m.vol += amt; record(m, who, "bought", side, sh, amt); return sh;
+    } else {
+      const p = posOf(m.id), sh = val >= p[side] - 0.01 ? p[side] : Math.min(val, p[side]);
+      if (!(sh > 1e-6)) throw new Error("You don't own any " + side.toUpperCase() + " shares.");
+      const got = proceedsFor(m, side, sh);
+      side === "yes" ? (m.qy -= sh) : (m.qn -= sh);
+      const frac = sh / (p.yes + p.no); p.spent -= p.spent * frac; p[side] -= sh;
+      S.cash += got; m.vol += got; record(m, who, "sold", side, sh, got); return got;
+    }
+  }
+  function record(m, who, verb, side, sh, amt) {
+    m.hist.push([now(), priceYes(m)]); if (m.hist.length > 400) m.hist.splice(1, m.hist.length - 400);
+    S.trades.unshift({ t: now(), mid: m.id, who, verb, side, sh, amt }); if (S.trades.length > 200) S.trades.length = 200;
+  }
+  function resolve(m, outcome) {
+    m.resolved = outcome;
+    const p = S.pos[m.id];
+    if (p) { S.cash += outcome === "yes" ? p.yes : p.no; p.paid = outcome === "yes" ? p.yes : p.no; }
+    m.hist.push([now(), outcome === "yes" ? 1 : 0]);
+  }
+
+  // Bots nudge prices toward a hidden "true" probability with noise, so markets feel alive
+  function botTick() {
+    const open = S.markets.filter((m) => !m.resolved); if (!open.length) return;
+    const m = open[Math.floor(Math.random() * open.length)];
+    const who = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
+    m.trueP = Math.min(.95, Math.max(.05, (m.trueP ?? .5) + (Math.random() - .5) * .03));
+    const belief = Math.min(.98, Math.max(.02, m.trueP + (Math.random() - .5) * .15));
+    const side = belief > priceYes(m) ? "yes" : "no";
+    const amt = Math.round((10 + Math.random() * 60) * 100) / 100;
+    if (trade(m, side, "buy", amt, who) != null) { save(); refresh(); }
+  }
+
+  // ---------- Views ----------
+  let view = "markets", cat = "All", openId = null, tSide = "yes", tAction = "buy";
+  document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => { view = b.dataset.view; openId = null; render(); }));
+  function setNav() { document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.view === view && !openId)); }
+  function wallet() {
+    const pv = positionsValue();
+    $("wCash").textContent = money(S.cash); $("wPos").textContent = money(pv); $("wNet").textContent = money(S.cash + pv);
+  }
+
+  function render() {
+    setNav(); wallet();
+    const app = $("app");
+    if (openId) return renderDetail(app, mById(openId));
+    ({ markets: renderMarkets, portfolio: renderPortfolio, create: renderCreate, leaders: renderLeaders })[view](app);
+  }
+  // Light refresh for bot ticks: avoid wiping inputs the user is typing in
+  function refresh() {
+    wallet();
+    if (openId) { drawChart(mById(openId)); updateDetailNumbers(mById(openId)); renderFeed(); updateSummary(); }
+    else if (view === "markets") renderMarkets($("app"));
+    else if (view === "leaders") renderLeaders($("app"));
+  }
+
+  function renderMarkets(app) {
+    const cats = ["All", ...new Set(S.markets.map((m) => m.cat))];
+    const list = S.markets.filter((m) => cat === "All" || m.cat === cat)
+      .sort((a, b) => (!!a.resolved - !!b.resolved) || b.vol - a.vol);
+    app.innerHTML = `<div class="filters">${cats.map((c) => `<button class="chip ${c === cat ? "on" : ""}" data-cat="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+      <div class="grid">${list.map(cardHTML).join("") || `<div class="empty">No markets yet.</div>`}</div>`;
+    app.querySelectorAll(".chip").forEach((c) => c.addEventListener("click", () => { cat = c.dataset.cat; render(); }));
+    app.querySelectorAll(".mcard").forEach((c) => c.addEventListener("click", (e) => {
+      openId = c.dataset.id; const s = e.target.dataset.side; if (s) { tSide = s; tAction = "buy"; } render(); window.scrollTo(0, 0);
+    }));
+  }
+  function cardHTML(m) {
+    const p = priceYes(m);
+    const status = m.resolved ? `<span class="resolved ${m.resolved === "yes" ? "pos" : "neg"}">Resolved ${m.resolved.toUpperCase()}</span>` : `<span>${money(m.vol)} vol</span>`;
+    return `<div class="card mcard" data-id="${m.id}">
+      <div class="meta"><span class="tag">${esc(m.cat)}</span>${status}</div>
+      <div class="q">${esc(m.q)}</div>
+      <div class="prob"><span class="pct ${p >= .5 ? "pos" : "neg"}">${pct(p)}</span><span class="lbl">chance</span></div>
+      <div class="bar"><div style="width:${p * 100}%"></div></div>
+      ${m.resolved ? "" : `<div class="btns"><button class="yes" data-side="yes">Yes ${cents(p)}</button><button class="no" data-side="no">No ${cents(1 - p)}</button></div>`}
+    </div>`;
+  }
+
+  function renderDetail(app, m) {
+    if (!m) { openId = null; return render(); }
+    const p = posOf(m.id);
+    app.innerHTML = `<button class="back" id="back">← All markets</button>
+      <div class="detail" style="margin-top:12px">
+        <div>
+          <div class="card">
+            <span class="tag">${esc(m.cat)}</span>
+            <h2>${esc(m.q)}</h2>
+            <div class="prob"><span class="pct" id="dPct"></span><span class="lbl">chance of YES</span>
+              <span class="lbl" style="margin-left:auto" id="dVol"></span></div>
+            <canvas id="chart" width="700" height="260"></canvas>
+          </div>
+          <div class="card" style="margin-top:14px"><h3 style="margin:0 0 10px;font-size:.95rem">Recent activity</h3><div class="feed" id="feed"></div></div>
+        </div>
+        <div>
+          <div class="card trade">
+            ${m.resolved ? `<h3 class="${m.resolved === "yes" ? "pos" : "neg"}" style="margin:0">Resolved ${m.resolved.toUpperCase()}</h3>
+              <p style="color:var(--muted)">${p.paid ? `You were paid ${money(p.paid)}.` : "You held no winning shares."}</p>` : `
+            <div class="row"><button class="ghost ${tAction === "buy" ? "on" : ""}" id="aBuy" style="${tAction === "buy" ? "background:var(--ink);color:var(--paper)" : ""}">Buy</button>
+                             <button class="ghost" id="aSell" style="${tAction === "sell" ? "background:var(--ink);color:var(--paper)" : ""}">Sell</button></div>
+            <div class="btns" style="margin-top:10px"><button class="yes ${tSide === "yes" ? "on" : ""}" id="sYes">Yes <span id="pY"></span></button>
+                                                     <button class="no ${tSide === "no" ? "on" : ""}" id="sNo">No <span id="pN"></span></button></div>
+            <label for="amt">${tAction === "buy" ? "Amount ($)" : "Shares to sell"}</label>
+            <input id="amt" type="number" min="0" step="${tAction === "buy" ? "1" : "0.01"}" placeholder="0">
+            <div class="quick">${tAction === "buy" ? `<button data-q="10">+$10</button><button data-q="50">+$50</button><button data-q="100">+$100</button><button data-q="max">Max</button>`
+                                                   : `<button data-q=".25">25%</button><button data-q=".5">50%</button><button data-q="1">All</button>`}</div>
+            <div class="summary" id="summary"></div>
+            <button class="primary" id="go">${tAction === "buy" ? "Buy" : "Sell"} ${tSide.toUpperCase()}</button>
+            <div class="msg" id="msg"></div>`}
+          </div>
+          <div class="card" style="margin-top:14px">
+            <h3 style="margin:0 0 8px;font-size:.95rem">Your position</h3>
+            <div class="summary" id="mypos"></div>
+          </div>
+          ${m.resolved ? "" : `<div class="card" style="margin-top:14px">
+            <h3 style="margin:0 0 6px;font-size:.95rem">Resolve market</h3>
+            <p style="color:var(--muted);font-size:.8rem;margin:0 0 10px">Settle it once the answer is known. Winning shares pay $1 each.</p>
+            <div class="row"><button class="ghost" id="rYes">Resolve YES</button><button class="ghost" id="rNo">Resolve NO</button></div></div>`}
+        </div>
+      </div>`;
+    $("back").addEventListener("click", () => { openId = null; render(); });
+    if (!m.resolved) {
+      $("aBuy").addEventListener("click", () => { tAction = "buy"; render(); });
+      $("aSell").addEventListener("click", () => { tAction = "sell"; render(); });
+      $("sYes").addEventListener("click", () => { tSide = "yes"; render(); });
+      $("sNo").addEventListener("click", () => { tSide = "no"; render(); });
+      $("amt").addEventListener("input", updateSummary);
+      app.querySelectorAll(".quick button").forEach((b) => b.addEventListener("click", () => {
+        const q = b.dataset.q, inp = $("amt");
+        if (tAction === "buy") inp.value = q === "max" ? Math.floor(S.cash * 100) / 100 : (+(inp.value || 0) + +q);
+        else inp.value = q === "1" ? posOf(m.id)[tSide].toFixed(2) : Math.floor(posOf(m.id)[tSide] * +q * 100) / 100;
+        updateSummary();
+      }));
+      $("go").addEventListener("click", () => {
+        const v = parseFloat($("amt").value), msg = $("msg");
+        try {
+          const r = trade(m, tSide, tAction, v);
+          msg.className = "msg ok";
+          msg.textContent = tAction === "buy" ? `Bought ${r.toFixed(2)} ${tSide.toUpperCase()} shares.` : `Sold for ${money(r)}.`;
+          $("amt").value = ""; save(); wallet(); drawChart(m); updateDetailNumbers(m); renderFeed(); updateSummary();
+        } catch (e) { msg.className = "msg err"; msg.textContent = e.message; }
+      });
+      $("rYes").addEventListener("click", () => confirmResolve(m, "yes"));
+      $("rNo").addEventListener("click", () => confirmResolve(m, "no"));
+    }
+    updateDetailNumbers(m); drawChart(m); renderFeed(); updateSummary();
+  }
+  function confirmResolve(m, o) {
+    const b = $(o === "yes" ? "rYes" : "rNo");
+    if (b.dataset.armed) { resolve(m, o); save(); render(); return; }
+    b.dataset.armed = "1"; b.textContent = "Click again to confirm";
+    setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = "Resolve " + o.toUpperCase(); } }, 3000);
+  }
+  function updateDetailNumbers(m) {
+    if (!m || !$("dPct")) return;
+    const p = priceYes(m);
+    $("dPct").textContent = m.resolved ? m.resolved.toUpperCase() : pct(p); $("dPct").className = "pct " + ((m.resolved ? m.resolved === "yes" : p >= .5) ? "pos" : "neg");
+    $("dVol").textContent = money(m.vol) + " volume";
+    if ($("pY")) { $("pY").textContent = cents(p); $("pN").textContent = cents(1 - p); }
+    const ps = posOf(m.id), val = posValue(m, ps);
+    $("mypos").innerHTML = (ps.yes > 1e-6 || ps.no > 1e-6) && !m.resolved
+      ? `<div>YES shares: <b>${ps.yes.toFixed(2)}</b></div><div>NO shares: <b>${ps.no.toFixed(2)}</b></div>
+         <div>Cost basis: <b>${money(ps.spent)}</b></div><div>Value if sold now: <b>${money(val)}</b></div>
+         <div>P&amp;L: <b class="${val - ps.spent >= 0 ? "pos" : "neg"}">${money(val - ps.spent)}</b></div>`
+      : `<div>${m.resolved ? (ps.paid ? `Paid out ${money(ps.paid)}` : "No payout") : "You don't hold shares in this market."}</div>`;
+  }
+  function updateSummary() {
+    const m = mById(openId); if (!m || m.resolved || !$("summary")) return;
+    const v = parseFloat($("amt").value), el = $("summary");
+    if (!(v > 0)) { el.innerHTML = tAction === "buy" ? `<div>Each winning share pays <b>$1.00</b>.</div><div>Cash available: <b>${money(S.cash)}</b></div>`
+                                                     : `<div>You own <b>${posOf(m.id)[tSide].toFixed(2)}</b> ${tSide.toUpperCase()} shares.</div>`; return; }
+    if (tAction === "buy") {
+      const sh = sharesFor(m, tSide, v), avg = v / sh;
+      const after = tSide === "yes" ? { ...m, qy: m.qy + sh } : { ...m, qn: m.qn + sh };
+      const np = tSide === "yes" ? priceYes(after) : 1 - priceYes(after);
+      el.innerHTML = `<div>Shares: <b>${sh.toFixed(2)}</b></div><div>Avg price: <b>${cents(avg)}</b></div>
+        <div>Payout if ${tSide.toUpperCase()}: <b class="pos">${money(sh)}</b> (${v > 0 ? "+" + Math.round((sh / v - 1) * 100) : 0}%)</div>
+        <div>Price after trade: <b>${cents(np)}</b></div>`;
+    } else {
+      const own = posOf(m.id)[tSide], sh = v >= own - 0.01 ? own : Math.min(v, own);
+      el.innerHTML = sh > 0 ? `<div>You'll receive: <b>${money(proceedsFor(m, tSide, sh))}</b></div><div>Selling ${sh.toFixed(2)} of ${own.toFixed(2)} shares</div>`
+                            : `<div class="neg">You don't own ${tSide.toUpperCase()} shares here.</div>`;
+    }
+  }
+  function renderFeed() {
+    if (!$("feed")) return;
+    const t = S.trades.filter((x) => x.mid === openId).slice(0, 25);
+    $("feed").innerHTML = t.length ? t.map((x) => `<div><b>${esc(x.who)}</b> ${x.verb} <span class="${x.side === "yes" ? "pos" : "neg"}">${x.sh.toFixed(1)} ${x.side.toUpperCase()}</span> for ${money(x.amt)} · ${ago(x.t)}</div>`).join("")
+                               : `<div>No trades yet. Be the first.</div>`;
+  }
+  const ago = (t) => { const s = Math.round((now() - t) / 1000); return s < 60 ? s + "s ago" : s < 3600 ? Math.round(s / 60) + "m ago" : Math.round(s / 3600) + "h ago"; };
+
+  function drawChart(m) {
+    const c = $("chart"); if (!c || !m) return;
+    const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+    c.width = w * dpr; c.height = h * dpr; const x = c.getContext("2d"); x.scale(dpr, dpr);
+    const pad = { l: 8, r: 40, t: 12, b: 20 }, W = w - pad.l - pad.r, H = h - pad.t - pad.b;
+    x.clearRect(0, 0, w, h); x.font = "11px system-ui"; x.fillStyle = "#6e675b"; x.strokeStyle = "#cfc6b2"; x.font = "11px Courier New, monospace";
+    [0, .25, .5, .75, 1].forEach((v) => { const y = pad.t + H * (1 - v); x.beginPath(); x.moveTo(pad.l, y); x.lineTo(pad.l + W, y); x.stroke(); x.fillText(Math.round(v * 100) + "%", pad.l + W + 6, y + 4); });
+    const hs = m.hist; if (hs.length < 2) return;
+    const t0 = hs[0][0], t1 = Math.max(hs[hs.length - 1][0], t0 + 1);
+    const px = (t) => pad.l + (t - t0) / (t1 - t0) * W, py = (v) => pad.t + H * (1 - v);
+    const grad = x.createLinearGradient(0, pad.t, 0, pad.t + H); grad.addColorStop(0, "rgba(28,27,24,.14)"); grad.addColorStop(1, "rgba(28,27,24,0)");
+    x.beginPath(); hs.forEach(([t, v], i) => i ? x.lineTo(px(t), py(v)) : x.moveTo(px(t), py(v)));
+    x.lineTo(px(hs[hs.length - 1][0]), pad.t + H); x.lineTo(px(t0), pad.t + H); x.closePath(); x.fillStyle = grad; x.fill();
+    x.beginPath(); hs.forEach(([t, v], i) => i ? x.lineTo(px(t), py(v)) : x.moveTo(px(t), py(v)));
+    x.strokeStyle = "#1c1b18"; x.lineWidth = 1.6; x.stroke();
+    const [lt, lv] = hs[hs.length - 1]; x.fillStyle = "#1c1b18"; x.beginPath(); x.arc(px(lt), py(lv), 4, 0, Math.PI * 2); x.fill();
+  }
+
+  function renderPortfolio(app) {
+    const rows = S.markets.filter((m) => { const p = S.pos[m.id]; return p && (p.yes > 1e-6 || p.no > 1e-6 || p.paid); });
+    const pv = positionsValue(), net = S.cash + pv;
+    app.innerHTML = `<div class="stats3">
+        <div class="card stat"><span>Net worth</span><b>${money(net)}</b></div>
+        <div class="card stat"><span>All-time P&amp;L</span><b class="${net - START_CASH >= 0 ? "pos" : "neg"}">${money(net - START_CASH)}</b></div>
+        <div class="card stat"><span>Open positions</span><b>${rows.filter((m) => !m.resolved).length}</b></div></div>
+      <div class="card"><table><thead><tr><th>Market</th><th class="r">YES</th><th class="r">NO</th><th class="r">Cost</th><th class="r">Value</th><th class="r">P&amp;L</th></tr></thead><tbody>
+      ${rows.map((m) => { const p = S.pos[m.id], v = m.resolved ? (p.paid || 0) : posValue(m, p), cb = m.resolved ? 0 : p.spent;
+        return `<tr data-id="${m.id}" style="cursor:pointer"><td>${esc(m.q)}${m.resolved ? ` <span class="tag">Resolved ${m.resolved.toUpperCase()}</span>` : ""}</td>
+          <td class="r">${p.yes.toFixed(2)}</td><td class="r">${p.no.toFixed(2)}</td><td class="r">${m.resolved ? "–" : money(cb)}</td>
+          <td class="r">${money(v)}</td><td class="r ${m.resolved ? "" : v - cb >= 0 ? "pos" : "neg"}">${m.resolved ? "Settled" : money(v - cb)}</td></tr>`; }).join("")
+        || `<tr><td colspan="6" class="empty">No positions yet. Pick a market and make a call.</td></tr>`}
+      </tbody></table></div>`;
+    app.querySelectorAll("tr[data-id]").forEach((r) => r.addEventListener("click", () => { openId = r.dataset.id; render(); }));
+  }
+
+  function renderCreate(app) {
+    app.innerHTML = `<div class="card" style="max-width:560px;margin:0 auto">
+      <h2 style="margin-top:0">Create a market</h2>
+      <p style="color:var(--muted);font-size:.9rem">Ask a yes/no question with a clear answer. You set the starting odds, and the bots will start trading on it.</p>
+      <label style="color:var(--muted);font-size:.8rem">Question</label>
+      <textarea id="cq" rows="2" maxlength="140" placeholder="Will it snow in Auburn this week?"></textarea>
+      <div class="row" style="margin-top:10px">
+        <div><label style="color:var(--muted);font-size:.8rem">Category</label>
+          <select id="cc">${["Personal", "Sports", "Weather", "Crypto", "Gaming", "School", "Other"].map((c) => `<option>${c}</option>`).join("")}</select></div>
+        <div><label style="color:var(--muted);font-size:.8rem">Starting chance (%)</label><input id="cp" type="number" min="5" max="95" value="50"></div>
+      </div>
+      <button class="primary" id="cgo" style="margin-top:14px">Create market</button><div class="msg" id="cmsg"></div></div>`;
+    $("cgo").addEventListener("click", () => {
+      const q = $("cq").value.trim(), p = Math.min(95, Math.max(5, parseFloat($("cp").value) || 50)) / 100;
+      if (q.length < 10) { $("cmsg").className = "msg err"; $("cmsg").textContent = "Write a full yes/no question (10+ characters)."; return; }
+      const m = { id: uid(), q, cat: $("cc").value, b: B, qy: 0, qn: 0, created: now(), resolved: null, vol: 0, hist: [], trueP: p };
+      m.qy = m.b * Math.log(p / (1 - p)) / 2; m.qn = -m.qy; m.hist.push([now(), priceYes(m)]);
+      S.markets.unshift(m); save(); openId = m.id; render();
+    });
+  }
+
+  function renderLeaders(app) {
+    const me = S.cash + positionsValue();
+    const rows = [["You", me], ...Object.entries(S.bots)].sort((a, b) => b[1] - a[1]);
+    app.innerHTML = `<div class="card" style="max-width:560px;margin:0 auto"><h2 style="margin-top:0">Leaderboard</h2>
+      <p style="color:var(--muted);font-size:.85rem;margin-top:-6px">Bots are ranked by cash. You're ranked by cash plus the current value of your positions.</p>
+      <table><thead><tr><th>#</th><th>Trader</th><th class="r">Balance</th></tr></thead><tbody>
+      ${rows.map(([n, v], i) => `<tr${n === "You" ? ' style="background:var(--paper2)"' : ""}><td>${i + 1}</td><td>${n === "You" ? "<b>You</b>" : esc(n)}</td><td class="r">${money(v)}</td></tr>`).join("")}
+      </tbody></table></div>`;
+  }
+
+  $("resetAll").addEventListener("click", (e) => {
+    e.preventDefault();
+    const a = $("resetAll");
+    if (a.dataset.armed) { S = fresh(); save(); openId = null; view = "markets"; render(); a.textContent = "Reset everything"; delete a.dataset.armed; }
+    else { a.dataset.armed = "1"; a.textContent = "Click again to reset all data"; setTimeout(() => { a.textContent = "Reset everything"; delete a.dataset.armed; }, 3000); }
+  });
+  window.addEventListener("resize", () => openId && drawChart(mById(openId)));
+
+  $("dateline").textContent = new Date().toLocaleDateString("en-US", { weekday:"long", month:"long", day:"numeric", year:"numeric" }) + " · Tacoma edition";
+  save(); render();
+  setInterval(() => { if (!document.hidden) botTick(); }, 2500);
+})();
+</script>
+</body>
+</html>
